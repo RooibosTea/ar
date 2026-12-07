@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/aframe@1.6.0/dist/aframe-master.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/projapayuri/aframe-vr-kit@v0.4.0/vr-kit.js"></script>
+    <style>
+        .box { position: fixed; z-index: 999; background: rgba(0,0,0,0.85); color: white; padding: 14px 20px; border-radius: 10px; }
+        #status-ui { top: 12px; right: 12px; font-size: 14px; line-height: 1.6; }
+        #sign-ui { display: none; top: 24px; left: 50%; transform: translateX(-50%); text-align: center; max-width: 380px; }
+        #choice-ui { display: none; bottom: 90px; left: 50%; transform: translateX(-50%); gap: 14px; background: none; padding: 0; }
+        #result-ui { display: none; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+        .card { background: rgba(20,25,35,0.92); border: 2px solid #aaa; border-radius: 10px; padding: 12px 18px; cursor: pointer; text-align: center; }
+        .card:hover { border-color: #ffd54f; }
+        button { margin-top: 10px; padding: 8px 18px; border: none; border-radius: 6px; background: #ffd54f; color: #111; font-weight: bold; cursor: pointer; }
+        footer {position: fixed; bottom: 8px; left: 12px; z-index: 999; background: rgba(0, 0, 0, 0.7); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px;}
+        footer a {color: #ffd54f;}
+    </style>
+</head>
+<body>
+    <div id="status-ui" class="box">
+        <div>ATK: <span id="atk">0</span></div>
+        <div>DEF: <span id="def">0</span></div>
+        <div>所持品: <span id="items">なし</span></div>
+    </div>
+
+    <div id="sign-ui" class="box">
+        <div>あいつのステータスを凌駕する圧倒的な強さに気をつけろ……<br>なんでも<strong>吸血鬼の力</strong>が関連しているらしい。</div>
+        <button onclick="signUI.style.display='none'">閉じる</button>
+    </div>
+
+    <div id="choice-ui" class="box"></div>
+
+    <div id="result-ui" class="box">
+        <h2 id="res-title"></h2>
+        <div id="res-desc"></div>
+    </div>
+
+    <a-scene cursor="rayOrigin: mouse" raycaster="objects: .selectable">
+        <a-sky color="lightblue"></a-sky>
+        <a-entity id="avatar" rotation="0 180 0" gltf-model="../assets/robot.glb" position="1 0 -59" scale="0.3 0.3 0.3" avatar="view:third; avatarDirection:180; walk:Robot_Walking; idle:Robot_Wave; cameraFollow:true; moveSpeed:1;"></a-entity>
+        <a-entity id="map" gltf-model="../assets/snowfield.glb" position="0 0 0" scale="29 29 29" walkable></a-entity>
+
+        <a-entity id="signboard" class="selectable" gltf-model="../assets/board.glb" position="2.4 0 -56.5" scale="0.8 0.8 0.8" rotation="0 -25 0" ground="#map" solid>
+            <a-text value="SIGN" align="center" position="0 1.8 0" scale="0.9 0.9 0.9" color="darkred" side="double"></a-text>
+        </a-entity>
+
+        <a-entity id="chest1" gltf-model="../assets/chest.glb" position="17 0 -58" scale="0.7 0.7 0.7" ground="#map" solid avatar-motion="close:Chest_Close" rotation="0 -90 0"></a-entity>
+        <a-entity id="chest2" gltf-model="../assets/chest.glb" position="-20 0 -27" scale="0.7 0.7 0.7" ground="#map" solid avatar-motion="close:Chest_Close" rotation="0 90 0"></a-entity>
+
+        <a-entity id="boss" class="selectable" gltf-model="../assets/Skeleton.glb" position="5.5 0 44" scale="2 2 2" rotation="0 180 0" ground="#map" solid>
+            <a-text value="BOSS" align="center" position="0 2 0" scale="1.6 1.6 1.6" color="black" side="double"></a-text>
+        </a-entity>
+
+        <a-entity id="loot1" position="17 1.4 -58" visible="false">
+            <a-entity id="i-silver-sword" class="selectable" gltf-model="../assets/Sword.glb" scale="1.5 1.5 1.5" position="0 1 -1.6" rotation="0 90 0"></a-entity>
+            <a-entity id="i-great-shield" class="selectable" gltf-model="../assets/WoodenShield.glb" scale="0.5 0.5 0.5" position="0 2 1.6" rotation="0 -90 0"></a-entity>
+        </a-entity>
+
+        <a-entity id="loot2" position="-20 1.4 -27" visible="false">
+            <a-entity id="i-silver-shield" class="selectable" gltf-model="../assets/GoldenShield.glb" scale="0.4 0.4 0.4" position="0 -1 1.6" rotation="0 90 0"></a-entity>
+            <a-entity id="i-great-cutlass" class="selectable" gltf-model="../assets/Cutlass.glb" scale="1.3 1.3 1.3" position="0 -1.5 -1.6"></a-entity>
+        </a-entity>
+    </a-scene>
+
+
+    <footer>
+        <a href = "https://poly.pizza/m/27mUA9VkDjl">TerrainSnow02</a>
+        by Poly by Google
+        [<a href = "https://creativecommons.org/licenses/by/3.0/">CC-BY</a>]
+        via Poly Pizza
+    </footer>
+
+    <script>
+        const avatar = document.getElementById("avatar");
+        const signboard = document.getElementById("signboard");
+        const boss = document.getElementById("boss");
+        const signUI = document.getElementById("sign-ui");
+        const choiceUI = document.getElementById("choice-ui");
+        const resultUI = document.getElementById("result-ui");
+
+        const chests = [
+            {
+                el: document.getElementById("chest1"),
+                loot: document.getElementById("loot1"),
+                opened: false, picked: false,
+                choices: [
+                    { name: "銀の剣 ATK +40", atk: "40", def: null, elId: "i-silver-sword" },
+                    { name: "グレートシールド DEF +999", atk: null, def: "999", elId: "i-great-shield" }
+                ]
+            },
+            {
+                el: document.getElementById("chest2"),
+                loot: document.getElementById("loot2"),
+                opened: false, picked: false,
+                choices: [
+                    { name: "銀の盾 DEF +40", atk: null, def: "40", elId: "i-silver-shield" },
+                    { name: "グレートカトラス ATK +999", atk: "999", def: null, elId: "i-great-cutlass" }
+                ]
+            }
+        ];
+
+        let baseAtk = 0;
+        let baseDef = 0;
+        let bag = [];
+        let signRead = false;
+        let ended = false;
+
+        function setStatus(atk, def) {
+            if (atk !== null && atk !== undefined) document.getElementById("atk").textContent = atk;
+            if (def !== null && def !== undefined) document.getElementById("def").textContent = def;
+            document.getElementById("items").textContent = bag.length ? bag.join("、") : "なし";
+        }
+
+        function openChoices(c) {
+            if (c.picked) return;
+            c.loot.setAttribute("visible", true);
+            choiceUI.innerHTML = "";
+            c.choices.forEach(item => {
+                const take = () => {
+                    if (c.picked) return;
+                    c.picked = true;
+                    bag.push(item.name);
+                    setStatus(item.atk, item.def);
+                    c.loot.setAttribute("visible", false);
+                    choiceUI.style.display = "none";
+                };
+                document.getElementById(item.elId).onclick = take;
+                const card = document.createElement("div");
+                card.className = "card";
+                card.innerHTML = `<strong>${item.name}</strong><br><small>選択</small>`;
+                card.onclick = take;
+                choiceUI.appendChild(card);
+            });
+            choiceUI.style.display = "flex";
+        }
+
+        function fightBoss() {
+            if (ended) return;
+            ended = true;
+            avatar.setAttribute("avatar", "moveSpeed", 0);
+            signUI.style.display = choiceUI.style.display = "none";
+            const win = bag.includes("銀の剣 ATK +40") && bag.includes("銀の盾 DEF +40");
+            document.getElementById("res-title").textContent = win ? "おめでとう！！勝利！！" : "敗北……";
+            document.getElementById("res-desc").innerHTML = win
+                ? "銀の輝きが吸血鬼の力を打ち砕いた！<br>おめでとう！"
+                : "吸血鬼の力にやられてしまった……！<br>ブラウザを更新してやり直そう。";
+            if (win) boss.setAttribute("visible", false);
+            resultUI.style.display = "block";
+        }
+
+        signboard.onclick = () => { if (!ended) signUI.style.display = "block"; };
+        boss.onclick = fightBoss;
+
+        setInterval(() => {
+            if (ended) return;
+            if (!signRead && isNear(avatar, signboard, 2.5)) { signRead = true; signUI.style.display = "block"; }
+            chests.forEach(c => {
+                if (!c.opened && isNear(avatar, c.el, 2)) {
+                    c.opened = true;
+                    c.el.setAttribute("avatar-motion", { clip: "Chest_Open", loop: "once", clampWhenFinished: true });
+                    setTimeout(() => openChoices(c), 400);
+                }
+            });
+            if (isNear(avatar, boss, 3)) fightBoss();
+        }, 100);
+    </script>
+</body>
+</html>
